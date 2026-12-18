@@ -24,6 +24,7 @@
     });
     let started = $state<boolean>(false);
     let source = $state<LocalSource>();
+    let cacheData: AnalyzedData[] = [];
 
     onMount(() => {
         if ((minDbEl !== undefined) && (maxDbEl !== undefined)) {
@@ -133,7 +134,7 @@
     </div>
     <div class="box">
         <audio-viz class="audioviz" colors={colors} minDb={minDb} maxDb={maxDb} mode={mode}
-                   getAnalyzedData={() => getAnalyzedData()}></audio-viz>
+                   getAnalyzedData={() => getAnalyzedData()} cacheData={cacheData} cacheSize={1000}></audio-viz>
     </div>
 </div>
 

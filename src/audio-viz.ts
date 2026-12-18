@@ -39,6 +39,12 @@ export class AudioVizElement extends LitElement {
     @property({type: Function})
     public getAnalyzedData: GetAnalyzedDataFunction | null | undefined = undefined;
 
+    @property({type: Array})
+    public cacheData: AnalyzedData[] | null | undefined = undefined;
+
+    @property({type: Number})
+    public cacheSize: number | null | undefined = undefined;
+
     @query('#canvas')
     private _canvasElement!: HTMLCanvasElement;
 
@@ -129,11 +135,18 @@ export class AudioVizElement extends LitElement {
         }
         if (this._modeChanged) {
             drawContext.clearRect(0, 0, drawContext.canvas.width, drawContext.canvas.height);
+            this.renderCache();
             this._modeChanged = false;
         }
 
         const analyzedData = (this.getAnalyzedData !== undefined) && (this.getAnalyzedData !== null) ? this.getAnalyzedData() : undefined;
         if (analyzedData !== undefined) {
+            if ((this.cacheData !== undefined) && (this.cacheData !== null) && (this.cacheSize !== undefined) && (this.cacheSize !== null) && (this.cacheSize > 0)) {
+                this.cacheData.push(analyzedData);
+                if (this.cacheData.length > this.cacheSize) {
+                    this.cacheData.splice(0, this.cacheData.length - this.cacheSize);
+                }
+            }
             switch (this.mode) {
                 case VisualizationMode.Waveform:
                 case VisualizationMode.Waveform.valueOf():
@@ -194,10 +207,10 @@ export class AudioVizElement extends LitElement {
         const rows = analyzedDataList[0].frequencyData.length; // NOTE assumes all elements have the same length
         const imageData = drawContext.createImageData(cols, rows);
         let offset = 0;
-        for (let colNum = 0; colNum < cols; colNum++) {
-            const analyzedData = analyzedDataList[colNum];
-            for (let rowNum = 0; rowNum < rows; rowNum++) {
-                const i = (rows - 1) - rowNum;
+        for (let rowNum = 0; rowNum < rows; rowNum++) {
+            const i = (rows - 1) - rowNum;
+            for (let colNum = 0; colNum < cols; colNum++) {
+                const analyzedData = analyzedDataList[colNum];
                 if ((i >= 0) && (i < analyzedData.frequencyData.length)) {
                     const value = analyzedData.frequencyData[i];
                     let normalizedValue = (value - this.minDb) / dbRange;
@@ -226,7 +239,7 @@ export class AudioVizElement extends LitElement {
             const offscreenCtx = offscreenCanvas.getContext('2d');
             if (offscreenCtx !== null) {
                 offscreenCtx.putImageData(imageData, 0, 0);
-                drawContext.drawImage(offscreenCanvas, x, 0, 1, height);
+                drawContext.drawImage(offscreenCanvas, x, 0, imageData.width, height);
             }
         }
     }
@@ -238,5 +251,30 @@ export class AudioVizElement extends LitElement {
         this._canvasElement.width = this._width;
         this._canvasElement.height = this._height;
         this._sizeChanged = false;
+
+        this.renderCache();
+    }
+
+    private renderCache(): void {
+        if ((this.cacheData === undefined) || (this.cacheData === null) || (this.cacheSize === undefined) || (this.cacheSize === null) || (this.cacheSize <= 0)) {
+            return;
+        }
+        if (this.cacheData.length === 0) {
+            return;
+        }
+        const drawContext = this._canvasElement.getContext('2d');
+        if ((drawContext === undefined) || (drawContext === null)) {
+            return;
+        }
+        switch (this.mode) {
+            case VisualizationMode.Waveform:
+            case VisualizationMode.Waveform.valueOf():
+                this.drawWaveform(drawContext, this.cacheData, this._canvasElement.width - this.cacheData.length);
+                break;
+            case VisualizationMode.Spectrogram:
+            case VisualizationMode.Spectrogram.valueOf():
+                this.drawSpectrogram(drawContext, this.cacheData, this._canvasElement.width - this.cacheData.length);
+                break;
+        }
     }
 }
