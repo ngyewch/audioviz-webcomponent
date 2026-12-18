@@ -161,13 +161,13 @@ export class AudioVizElement extends LitElement {
 
         drawContext.strokeStyle = 'white';
         drawContext.lineWidth = 1;
-        for (const [i, analyzedData] of analyzedDataList.entries()) {
+        for (const [colNum, analyzedData] of analyzedDataList.entries()) {
             const top = (1 - ((analyzedData.maxValue + 1) / 2)) * (height - 1);
             const bottom = (1 - ((analyzedData.minValue + 1) / 2)) * (height - 1);
 
             drawContext.beginPath();
-            drawContext.moveTo(x + i, top);
-            drawContext.lineTo(x + i, bottom);
+            drawContext.moveTo(x + colNum, top);
+            drawContext.lineTo(x + colNum, bottom);
             drawContext.stroke();
         }
     }
@@ -178,41 +178,44 @@ export class AudioVizElement extends LitElement {
         }
         drawContext.drawImage(drawContext.canvas, -1, 0);
         const width = drawContext.canvas.width;
-        this.drawSpectrogram(drawContext, analyzedData, width - 1);
+        this.drawSpectrogram(drawContext, [analyzedData], width - 1);
     }
 
-    private drawSpectrogram(drawContext: CanvasRenderingContext2D, analyzedData: AnalyzedData, x: number): void {
+    private drawSpectrogram(drawContext: CanvasRenderingContext2D, analyzedDataList: AnalyzedData[], x: number): void {
         if (this._colors === undefined) {
             return
         }
+        if (analyzedDataList.length === 0) {
+            return;
+        }
         const height = drawContext.canvas.height;
         const dbRange = this.maxDb - this.minDb;
-        const imageData = drawContext.createImageData(1, analyzedData.frequencyData.length);
-        let actualMinDb = NaN;
-        let actualMaxDb = NaN;
-        for (let i = 0; i < analyzedData.frequencyData.length; i++) {
-            const y = (analyzedData.frequencyData.length - 1) - i;
-            const offset = y * 4;
-            const value = analyzedData.frequencyData[i];
-            if (isNaN(actualMinDb) || (value < actualMinDb)) {
-                actualMinDb = value;
+        const cols = analyzedDataList.length;
+        const rows = analyzedDataList[0].frequencyData.length; // NOTE assumes all elements have the same length
+        const imageData = drawContext.createImageData(cols, rows);
+        let offset = 0;
+        for (let colNum = 0; colNum < cols; colNum++) {
+            const analyzedData = analyzedDataList[colNum];
+            for (let rowNum = 0; rowNum < rows; rowNum++) {
+                const i = (rows - 1) - rowNum;
+                if ((i >= 0) && (i < analyzedData.frequencyData.length)) {
+                    const value = analyzedData.frequencyData[i];
+                    let normalizedValue = (value - this.minDb) / dbRange;
+                    if (normalizedValue < 0) {
+                        normalizedValue = 0;
+                    }
+                    if (normalizedValue > 1) {
+                        normalizedValue = 1;
+                    }
+                    const colorIndex = Math.round(normalizedValue * (this._colors.length - 1));
+                    const color = this._colors[colorIndex];
+                    imageData.data[offset] = color.red;
+                    imageData.data[offset + 1] = color.green;
+                    imageData.data[offset + 2] = color.blue;
+                    imageData.data[offset + 3] = (color.alpha / 100) * 255;
+                }
+                offset += 4;
             }
-            if (isNaN(actualMaxDb) || (value > actualMaxDb)) {
-                actualMaxDb = value;
-            }
-            let normalizedValue = (value - this.minDb) / dbRange;
-            if (normalizedValue < 0) {
-                normalizedValue = 0;
-            }
-            if (normalizedValue > 1) {
-                normalizedValue = 1;
-            }
-            const colorIndex = Math.round(normalizedValue * (this._colors.length - 1));
-            const color = this._colors[colorIndex];
-            imageData.data[offset] = color.red;
-            imageData.data[offset + 1] = color.green;
-            imageData.data[offset + 2] = color.blue;
-            imageData.data[offset + 3] = (color.alpha / 100) * 255;
         }
         if (height === imageData.height) {
             drawContext.putImageData(imageData, x, 0);
