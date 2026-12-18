@@ -16,13 +16,13 @@
   "exports": {
     ".": {
       "import": "./dist/audioviz-webcomponent.js",
-      "types": "./dist/index.d.ts"
+      "types": "./dist/audioviz-webcomponent.d.ts"
     }
   },
   "module": "./dist/audioviz-webcomponent.js",
-  "types": "./dist/index.d.ts",
+  "types": "./dist/audioviz-webcomponent.d.ts",
   "scripts": {
-    "build": "vite build && tsc",
+    "build": "tsc --noEmit && vite build",
     "postbuild": "validate-package-exports --check",
     "prepublishOnly": "validate-package-exports --check",
     "typedoc": "typedoc",

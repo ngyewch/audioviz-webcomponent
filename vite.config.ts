@@ -1,4 +1,5 @@
 import {defineConfig} from 'vite';
+import dts from 'unplugin-dts/vite';
 
 export default defineConfig({
     build: {
@@ -10,4 +11,9 @@ export default defineConfig({
             formats: ['es'],
         },
     },
+    plugins: [
+        dts({
+            bundleTypes: true,
+        }),
+    ]
 });
