@@ -150,27 +150,26 @@ export class AudioVizElement extends LitElement {
     private updateWaveform(drawContext: CanvasRenderingContext2D, analyzedData: AnalyzedData): void {
         drawContext.drawImage(drawContext.canvas, -1, 0);
         const width = drawContext.canvas.width;
-        this.drawWaveform(drawContext, analyzedData, width - 1);
+        this.drawWaveform(drawContext, [analyzedData], width - 1);
     }
 
-    private drawWaveform(drawContext: CanvasRenderingContext2D, analyzedData: AnalyzedData, x: number): void {
+    private drawWaveform(drawContext: CanvasRenderingContext2D, analyzedDataList: AnalyzedData[], x: number): void {
         const height = drawContext.canvas.height;
-        const top = (1 - ((analyzedData.maxValue + 1) / 2)) * (height - 1);
-        const bottom = (1 - ((analyzedData.minValue + 1) / 2)) * (height - 1);
 
-        drawContext.strokeStyle = 'black';
-        drawContext.lineWidth = 1;
-        drawContext.beginPath();
-        drawContext.moveTo(x, 0);
-        drawContext.lineTo(x, height - 1);
-        drawContext.stroke();
+        drawContext.fillStyle = 'black';
+        drawContext.fillRect(x, 0, analyzedDataList.length, height);
 
         drawContext.strokeStyle = 'white';
         drawContext.lineWidth = 1;
-        drawContext.beginPath();
-        drawContext.moveTo(x, top);
-        drawContext.lineTo(x, bottom);
-        drawContext.stroke();
+        for (const [i, analyzedData] of analyzedDataList.entries()) {
+            const top = (1 - ((analyzedData.maxValue + 1) / 2)) * (height - 1);
+            const bottom = (1 - ((analyzedData.minValue + 1) / 2)) * (height - 1);
+
+            drawContext.beginPath();
+            drawContext.moveTo(x + i, top);
+            drawContext.lineTo(x + i, bottom);
+            drawContext.stroke();
+        }
     }
 
     private updateSpectrogram(drawContext: CanvasRenderingContext2D, analyzedData: AnalyzedData): void {
