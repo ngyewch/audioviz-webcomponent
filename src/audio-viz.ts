@@ -266,14 +266,18 @@ export class AudioVizElement extends LitElement {
         if ((drawContext === undefined) || (drawContext === null)) {
             return;
         }
+        let cacheData = this.cacheData;
+        if (cacheData.length > this._canvasElement.width) {
+            cacheData = this.cacheData.slice(cacheData.length - this._canvasElement.width);
+        }
         switch (this.mode) {
             case VisualizationMode.Waveform:
             case VisualizationMode.Waveform.valueOf():
-                this.drawWaveform(drawContext, this.cacheData, this._canvasElement.width - this.cacheData.length);
+                this.drawWaveform(drawContext, cacheData, this._canvasElement.width - cacheData.length);
                 break;
             case VisualizationMode.Spectrogram:
             case VisualizationMode.Spectrogram.valueOf():
-                this.drawSpectrogram(drawContext, this.cacheData, this._canvasElement.width - this.cacheData.length);
+                this.drawSpectrogram(drawContext, cacheData, this._canvasElement.width - cacheData.length);
                 break;
         }
     }
