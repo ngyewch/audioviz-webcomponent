@@ -149,8 +149,11 @@ export class AudioVizElement extends LitElement {
 
     private updateWaveform(drawContext: CanvasRenderingContext2D, analyzedData: AnalyzedData): void {
         drawContext.drawImage(drawContext.canvas, -1, 0);
-
         const width = drawContext.canvas.width;
+        this.drawWaveform(drawContext, analyzedData, width - 1);
+    }
+
+    private drawWaveform(drawContext: CanvasRenderingContext2D, analyzedData: AnalyzedData, x: number): void {
         const height = drawContext.canvas.height;
         const top = (1 - ((analyzedData.maxValue + 1) / 2)) * (height - 1);
         const bottom = (1 - ((analyzedData.minValue + 1) / 2)) * (height - 1);
@@ -158,15 +161,15 @@ export class AudioVizElement extends LitElement {
         drawContext.strokeStyle = 'black';
         drawContext.lineWidth = 1;
         drawContext.beginPath();
-        drawContext.moveTo(width - 1, 0);
-        drawContext.lineTo(width - 1, height - 1);
+        drawContext.moveTo(x, 0);
+        drawContext.lineTo(x, height - 1);
         drawContext.stroke();
 
         drawContext.strokeStyle = 'white';
         drawContext.lineWidth = 1;
         drawContext.beginPath();
-        drawContext.moveTo(width - 1, top);
-        drawContext.lineTo(width - 1, bottom);
+        drawContext.moveTo(x, top);
+        drawContext.lineTo(x, bottom);
         drawContext.stroke();
     }
 
@@ -174,7 +177,15 @@ export class AudioVizElement extends LitElement {
         if (this._colors === undefined) {
             return
         }
+        drawContext.drawImage(drawContext.canvas, -1, 0);
         const width = drawContext.canvas.width;
+        this.drawSpectrogram(drawContext, analyzedData, width - 1);
+    }
+
+    private drawSpectrogram(drawContext: CanvasRenderingContext2D, analyzedData: AnalyzedData, x: number): void {
+        if (this._colors === undefined) {
+            return
+        }
         const height = drawContext.canvas.height;
         const dbRange = this.maxDb - this.minDb;
         const imageData = drawContext.createImageData(1, analyzedData.frequencyData.length);
@@ -204,9 +215,8 @@ export class AudioVizElement extends LitElement {
             imageData.data[offset + 2] = color.blue;
             imageData.data[offset + 3] = (color.alpha / 100) * 255;
         }
-        drawContext.drawImage(drawContext.canvas, -1, 0);
         if (height === imageData.height) {
-            drawContext.putImageData(imageData, width - 1, 0);
+            drawContext.putImageData(imageData, x, 0);
         } else {
             const offscreenCanvas = document.createElement('canvas');
             offscreenCanvas.width = imageData.width;
@@ -214,7 +224,7 @@ export class AudioVizElement extends LitElement {
             const offscreenCtx = offscreenCanvas.getContext('2d');
             if (offscreenCtx !== null) {
                 offscreenCtx.putImageData(imageData, 0, 0);
-                drawContext.drawImage(offscreenCanvas, width - 1, 0, 1, height);
+                drawContext.drawImage(offscreenCanvas, x, 0, 1, height);
             }
         }
     }
